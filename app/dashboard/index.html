@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Auto Trading Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            color: #333;
+        }
+        
+        .mode-badge {
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .mode-badge.paper {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 2px solid #1976d2;
+        }
+        
+        .mode-badge.live {
+            background: #ffebee;
+            color: #c62828;
+            border: 2px solid #c62828;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .card .value {
+            font-size: 36px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .card .value.positive {
+            color: #4caf50;
+        }
+        
+        .card .value.negative {
+            color: #f44336;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: #4caf50;
+            transition: width 0.3s;
+        }
+        
+        .progress-fill.warning {
+            background: #ff9800;
+        }
+        
+        .progress-fill.danger {
+            background: #f44336;
+        }
+        
+        .trades-table {
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .trades-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .trades-table th {
+            background: #667eea;
+            color: white;
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .trades-table td {
+            padding: 16px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .trades-table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .status-badge.open {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+        
+        .status-badge.closed {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .button-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .button-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .button-danger {
+            background: #f44336;
+            color: white;
+        }
+        
+        .button-danger:hover {
+            background: #d32f2f;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .alert.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #1976d2;
+        }
+        
+        .alert.warning {
+            background: #fff3e0;
+            color: #f57c00;
+            border-left: 4px solid #f57c00;
+        }
+        
+        .alert.danger {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Activity Feed Styles */
+        .activity-feed {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .activity-header {
+            padding: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+        
+        .activity-header h2 {
+            font-size: 20px;
+            color: #333;
+            margin: 0;
+        }
+        
+        .ws-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .ws-status.connected {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        
+        .ws-status.disconnected {
+            background: #ffebee;
+            color: #c62828;
+        }
+        
+        .ws-status .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse-dot 2s infinite;
+        }
+        
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .activity-list {
+            padding: 12px;
+        }
+        
+        .activity-item {
+            padding: 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border-left: 4px solid #ddd;
+            background: #f9f9f9;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .activity-item.log-info {
+            border-left-color: #2196f3;
+            background: #e3f2fd;
+        }
+        
+        .activity-item.log-warning {
+            border-left-color: #ff9800;
+            background: #fff3e0;
+        }
+        
+        .activity-item.log-error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        
+        .activity-item.trade {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+        
+        .activity-item.ai-signal {
+            border-left-color: #9c27b0;
+            background: #f3e5f5;
+        }
+        
+        .activity-time {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+        
+        .activity-message {
+            font-size: 14px;
+            color: #333;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+        
+        .activity-details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 4px;
+        }
+        
+        .activity-empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .activity-empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Auto Trading Dashboard</h1>
+            <div class="mode-badge" id="mode-badge">Loading...</div>
+        </div>
+        
+        <div id="alert-container"></div>
+        
+        <div class="dashboard-grid">
+            <div class="card">
+                <h2>Today's P&L</h2>
+                <div class="value" id="pnl">₹0.00</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="pnl-progress" style="width: 50%"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Total Trades</h2>
+                <div class="value" id="total-trades">0</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="trades-progress" style="width: 0%"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Win Rate</h2>
+                <div class="value" id="win-rate">0%</div>
+            </div>
+            
+            <div class="card">
+                <h2>System Status</h2>
+                <div class="value" id="system-status" style="font-size: 20px;">●</div>
+                <div style="margin-top: 12px; color: #666; font-size: 14px;" id="status-text">Checking...</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2>Actions</h2>
+            <div class="actions">
+                <button class="button button-primary" onclick="executeTrade()">
+                    Execute Trade
+                </button>
+                <button class="button button-primary" onclick="monitorTrades()">
+                    Monitor Trades
+                </button>
+                <button class="button button-primary" onclick="refreshData()">
+                    Refresh Data
+                </button>
+                <button class="button button-danger" onclick="emergencyStop()">
+                    Emergency Stop
+                </button>
+            </div>
+        </div>
+        
+        <!-- Real-Time Activity Feed -->
+        <div class="activity-feed">
+            <div class="activity-header">
+                <h2>📊 Real-Time Activity Feed</h2>
+                <div class="ws-status disconnected" id="ws-status">
+                    <span class="dot"></span>
+                    <span>Connecting...</span>
+                </div>
+            </div>
+            <div class="activity-list" id="activity-list">
+                <div class="activity-empty">
+                    <div class="activity-empty-icon">📡</div>
+                    <div>Connecting to real-time feed...</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="trades-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Symbol</th>
+                        <th>Type</th>
+                        <th>Qty</th>
+                        <th>Entry</th>
+                        <th>Exit</th>
+                        <th>P&L</th>
+                        <th>Status</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-tbody">
+                    <tr>
+                        <td colspan="9" style="text-align: center; padding: 40px;">
+                            Loading trades...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = '/api';
+        
+        // Fetch system status
+        async function fetchSystemStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/system/status`);
+                const data = await response.json();
+                
+                // Update mode badge
+                const modeBadge = document.getElementById('mode-badge');
+                modeBadge.textContent = data.mode.toUpperCase();
+                modeBadge.className = `mode-badge ${data.mode}`;
+                
+                // Update system status
+                const systemStatus = document.getElementById('system-status');
+                const statusText = document.getElementById('status-text');
+                
+                if (data.is_trading_stopped) {
+                    systemStatus.textContent = '● Stopped';
+                    systemStatus.style.color = '#f44336';
+                    statusText.textContent = data.stop_reason || 'Trading stopped';
+                    showAlert('Trading is stopped: ' + (data.stop_reason || 'Unknown reason'), 'danger');
+                } else if (!data.trading_time) {
+                    systemStatus.textContent = '● Offline';
+                    systemStatus.style.color = '#ff9800';
+                    statusText.textContent = 'Outside trading hours';
+                } else if (data.no_trade_zone) {
+                    systemStatus.textContent = '● Paused';
+                    systemStatus.style.color = '#ff9800';
+                    statusText.textContent = 'No-trade zone';
+                } else {
+                    systemStatus.textContent = '● Active';
+                    systemStatus.style.color = '#4caf50';
+                    statusText.textContent = 'Ready to trade';
+                }
+                
+            } catch (error) {
+                console.error('Failed to fetch system status:', error);
+            }
+        }
+        
+        // Fetch today's stats
+        async function fetchTodayStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats/today`);
+                const data = await response.json();
+                
+                if (data.stats) {
+                    const stats = data.stats;
+                    
+                    // Update P&L
+                    const pnl = stats.net_pnl || 0;
+                    const pnlElement = document.getElementById('pnl');
+                    pnlElement.textContent = `₹${pnl.toFixed(2)}`;
+                    pnlElement.className = `value ${pnl >= 0 ? 'positive' : 'negative'}`;
+                    
+                    // Update total trades
+                    document.getElementById('total-trades').textContent = stats.total_trades || 0;
+                    
+                    // Update win rate
+                    document.getElementById('win-rate').textContent = `${(stats.win_rate || 0).toFixed(1)}%`;
+                    
+                    // Update progress bars
+                    // Trades progress (assuming max 10 trades per day)
+                    const tradesPercent = Math.min(100, (stats.total_trades / 10) * 100);
+                    document.getElementById('trades-progress').style.width = `${tradesPercent}%`;
+                    
+                    // P&L progress (relative to max profit/loss)
+                    const maxProfit = 5000; // Should fetch from config
+                    const maxLoss = 3000;
+                    let pnlPercent = 50;
+                    if (pnl > 0) {
+                        pnlPercent = 50 + (pnl / maxProfit) * 50;
+                    } else if (pnl < 0) {
+                        pnlPercent = 50 - (Math.abs(pnl) / maxLoss) * 50;
+                    }
+                    const pnlProgress = document.getElementById('pnl-progress');
+                    pnlProgress.style.width = `${Math.max(0, Math.min(100, pnlPercent))}%`;
+                    pnlProgress.className = `progress-fill ${pnl >= 0 ? '' : 'danger'}`;
+                }
+                
+            } catch (error) {
+                console.error('Failed to fetch today stats:', error);
+            }
+        }
+        
+        // Fetch recent trades
+        async function fetchRecentTrades() {
+            try {
+                const response = await fetch(`${API_BASE}/trades?limit=20`);
+                const data = await response.json();
+                
+                const tbody = document.getElementById('trades-tbody');
+                
+                if (data.trades && data.trades.length > 0) {
+                    tbody.innerHTML = data.trades.map(trade => `
+                        <tr>
+                            <td>${trade.id}</td>
+                            <td>${trade.symbol} ${trade.strike}${trade.option_type}</td>
+                            <td>${trade.trade_type}</td>
+                            <td>${trade.quantity}</td>
+                            <td>₹${trade.entry_price}</td>
+                            <td>${trade.exit_price ? '₹' + trade.exit_price : '-'}</td>
+                            <td class="${trade.net_pnl >= 0 ? 'positive' : 'negative'}">
+                                ${trade.net_pnl ? '₹' + trade.net_pnl.toFixed(2) : '-'}
+                            </td>
+                            <td><span class="status-badge ${trade.status}">${trade.status}</span></td>
+                            <td>${new Date(trade.entry_time).toLocaleString()}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; padding: 40px;">No trades yet</td></tr>';
+                }
+                
+            } catch (error) {
+                console.error('Failed to fetch trades:', error);
+                document.getElementById('trades-tbody').innerHTML = 
+                    '<tr><td colspan="9" style="text-align: center; padding: 40px;">Failed to load trades</td></tr>';
+            }
+        }
+        
+        // Show alert
+        function showAlert(message, type = 'info') {
+            const container = document.getElementById('alert-container');
+            const alert = document.createElement('div');
+            alert.className = `alert ${type}`;
+            alert.textContent = message;
+            container.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+        
+        // Actions
+        async function executeTrade() {
+            try {
+                showAlert('Executing trade...', 'info');
+                const response = await fetch(`${API_BASE}/trading/execute`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('Trade executed successfully!', 'info');
+                    refreshData();
+                } else {
+                    showAlert(`Trade not executed: ${data.message}`, 'warning');
+                }
+            } catch (error) {
+                showAlert('Failed to execute trade: ' + error.message, 'danger');
+            }
+        }
+        
+        async function monitorTrades() {
+            try {
+                showAlert('Monitoring trades...', 'info');
+                const response = await fetch(`${API_BASE}/trading/monitor`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert(data.message, 'info');
+                    refreshData();
+                }
+            } catch (error) {
+                showAlert('Failed to monitor trades: ' + error.message, 'danger');
+            }
+        }
+        
+        async function emergencyStop() {
+            if (!confirm('Are you sure you want to trigger emergency stop?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/emergency/stop`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    showAlert('Emergency stop activated!', 'danger');
+                    refreshData();
+                }
+            } catch (error) {
+                showAlert('Failed to trigger emergency stop: ' + error.message, 'danger');
+            }
+        }
+        
+        function refreshData() {
+            fetchSystemStatus();
+            fetchTodayStats();
+            fetchRecentTrades();
+        }
+        
+        // Initial load
+        refreshData();
+        
+        // Auto refresh every 30 seconds
+        setInterval(refreshData, 30000);
+        
+        // ============================================
+        // WEBSOCKET FOR REAL-TIME UPDATES
+        // ============================================
+        
+        let ws = null;
+        let wsReconnectTimeout = null;
+        const maxActivityItems = 100;
+        
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/api/ws`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = function() {
+                console.log('WebSocket connected');
+                updateWSStatus(true);
+                addActivityItem('system', 'Connected to real-time feed', 'info');
+                
+                // Clear reconnect timeout
+                if (wsReconnectTimeout) {
+                    clearTimeout(wsReconnectTimeout);
+                    wsReconnectTimeout = null;
+                }
+            };
+            
+            ws.onmessage = function(event) {
+                try {
+                    const message = JSON.parse(event.data);
+                    handleWebSocketMessage(message);
+                } catch (error) {
+                    console.error('Failed to parse WebSocket message:', error);
+                }
+            };
+            
+            ws.onerror = function(error) {
+                console.error('WebSocket error:', error);
+                updateWSStatus(false);
+            };
+            
+            ws.onclose = function() {
+                console.log('WebSocket disconnected');
+                updateWSStatus(false);
+                addActivityItem('system', 'Disconnected from real-time feed', 'warning');
+                
+                // Attempt to reconnect after 5 seconds
+                wsReconnectTimeout = setTimeout(connectWebSocket, 5000);
+            };
+        }
+        
+        function updateWSStatus(connected) {
+            const wsStatus = document.getElementById('ws-status');
+            if (connected) {
+                wsStatus.className = 'ws-status connected';
+                wsStatus.innerHTML = '<span class="dot"></span><span>Live</span>';
+            } else {
+                wsStatus.className = 'ws-status disconnected';
+                wsStatus.innerHTML = '<span class="dot"></span><span>Disconnected</span>';
+            }
+        }
+        
+        function handleWebSocketMessage(message) {
+            const { type, event, level, message: msg, data } = message;
+            
+            switch (type) {
+                case 'log':
+                    addActivityItem('log', msg, level, data);
+                    break;
+                    
+                case 'trade_event':
+                    handleTradeEvent(event, data);
+                    break;
+                    
+                case 'scheduler':
+                    handleSchedulerEvent(event, data);
+                    break;
+                    
+                case 'ai_signal':
+                    handleAISignal(data);
+                    break;
+                    
+                case 'system_status':
+                    // Refresh dashboard data
+                    refreshData();
+                    break;
+                    
+                case 'connected':
+                    // Already handled in onopen
+                    break;
+                    
+                case 'heartbeat':
+                    // Heartbeat response, do nothing
+                    break;
+                    
+                default:
+                    console.log('Unknown message type:', type, message);
+            }
+        }
+        
+        function handleTradeEvent(event, data) {
+            switch (event) {
+                case 'trade_executed':
+                    addActivityItem('trade', `✅ Trade executed! ID: ${data.trade_id}`, 'success', data);
+                    refreshData(); // Refresh dashboard
+                    break;
+                    
+                case 'position_closed':
+                    addActivityItem('trade', `📉 Closed ${data.count} position(s)`, 'info', data);
+                    refreshData();
+                    break;
+                    
+                default:
+                    addActivityItem('trade', `Trade event: ${event}`, 'info', data);
+            }
+        }
+        
+        function handleSchedulerEvent(event, data) {
+            switch (event) {
+                case 'check_start':
+                    addActivityItem('scheduler', `⏰ Scheduled check started - ${data.time}`, 'info');
+                    break;
+                    
+                case 'check_complete':
+                    addActivityItem('scheduler', `✓ Check complete - ${data.time}`, 'info');
+                    break;
+                    
+                case 'outside_hours':
+                    addActivityItem('scheduler', `⏰ Outside trading hours (${data.current_time})`, 'warning', data);
+                    break;
+                    
+                default:
+                    addActivityItem('scheduler', `Scheduler: ${event}`, 'info', data);
+            }
+        }
+        
+        function handleAISignal(signal) {
+            const { action, confidence, reason, risk_level } = signal;
+            const message = `🤖 AI: ${action} (${(confidence * 100).toFixed(0)}% confidence, ${risk_level} risk)`;
+            addActivityItem('ai-signal', message, 'ai', { signal, reason });
+        }
+        
+        function addActivityItem(category, message, level = 'info', data = null) {
+            const activityList = document.getElementById('activity-list');
+            
+            // Remove empty state if present
+            const emptyState = activityList.querySelector('.activity-empty');
+            if (emptyState) {
+                emptyState.remove();
+            }
+            
+            // Create activity item
+            const item = document.createElement('div');
+            item.className = `activity-item log-${level}`;
+            
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false });
+            
+            item.innerHTML = `
+                <div class="activity-time">${timeStr}</div>
+                <div class="activity-message">${message}</div>
+                ${data ? `<div class="activity-details">${formatActivityData(data)}</div>` : ''}
+            `;
+            
+            // Add to top of list
+            activityList.insertBefore(item, activityList.firstChild);
+            
+            // Limit number of items
+            while (activityList.children.length > maxActivityItems) {
+                activityList.removeChild(activityList.lastChild);
+            }
+        }
+        
+        function formatActivityData(data) {
+            if (!data) return '';
+            
+            // Format signal data
+            if (data.signal) {
+                const { action, confidence, risk_level, reason } = data.signal;
+                return `Signal: ${action} | Confidence: ${(confidence * 100).toFixed(0)}% | Risk: ${risk_level}<br>${reason}`;
+            }
+            
+            // Format positions data
+            if (data.positions) {
+                return data.positions.map(p => 
+                    `${p.symbol} ${p.type}: Entry ₹${p.entry.toFixed(2)}, P&L: ₹${p.pnl.toFixed(2)}`
+                ).join('<br>');
+            }
+            
+            // Format trade details
+            if (data.details) {
+                const d = data.details;
+                return `${d.symbol} ${d.strike}${d.option_type} ${d.trade_type}: ${d.quantity} lots @ ₹${d.entry_price?.toFixed(2)}`;
+            }
+            
+            // Generic data formatting
+            return Object.entries(data)
+                .filter(([key, value]) => !['signal', 'positions', 'details'].includes(key))
+                .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+                .join('<br>');
+        }
+        
+        // Connect WebSocket on page load
+        connectWebSocket();
+        
+        // Send heartbeat every 30 seconds
+        setInterval(() => {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send('ping');
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
